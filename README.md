@@ -1,55 +1,42 @@
-# MirrorDNA
+# ⟡ MirrorDNA
 
-**Persistent identity and continuity protocol for AI agents operating across sessions, platforms, and time.**
+**The first message says 60 guests. The correction says 40. What will the next session see?**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
+MirrorDNA records both events so your application can recover the correction and show where it came from. The example below saves a timeline, then opens it in a fresh Python process.
 
----
+[Try Active Mirror](https://activemirror.ai/try/) · [Change one digit in a saved record](https://github.com/MirrorDNA-Reflection-Protocol/activemirror-journey#the-one-digit-test) · [Read the standard](https://github.com/MirrorDNA-Reflection-Protocol/MirrorDNA-Standard)
 
-MirrorDNA is an open protocol specification with reference implementations in Python and TypeScript. It defines how AI agents and users maintain verifiable identity, append-only event history, and cryptographic state integrity without dependence on any single platform or vendor.
+## Try a restart
 
-The protocol is storage-agnostic, vendor-neutral, and designed to be embedded in governed AI systems where auditability and continuity are non-negotiable.
+Run these commands in a POSIX shell with Python 3.11 or 3.12. The example uses the local package and fictional data. No model or API key is required.
 
-## Problem
-
-AI agents today have no memory between sessions. Every conversation starts from zero. Users have no portable identity across platforms. There is no standard mechanism for an agent to prove it is the same entity it was yesterday, or that its state has not been tampered with.
-
-MirrorDNA addresses this by providing a minimal, verifiable protocol layer for identity binding, continuity tracking, and state integrity.
-
-## Architecture
-
-```
-+---------------------------------------+
-|        Applications & Agents          |   Consume the protocol
-+---------------------------------------+
-|        Identity & Continuity          |   Timeline, StateSnapshot
-+---------------------------------------+
-|       Master Citation & Vault         |   Configuration, Storage
-+---------------------------------------+
-|       Checksum & Verification         |   SHA-256, Integrity
-+---------------------------------------+
+```sh
+git clone --depth 1 https://github.com/MirrorDNA-Reflection-Protocol/MirrorDNA.git
+cd MirrorDNA
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
+python examples/replay_correction.py
 ```
 
-**Layer 1 -- Checksum & Verification.** Deterministic SHA-256 hashing of files, dictionaries, and state objects. All higher layers use checksums to prove integrity.
-
-**Layer 2 -- Master Citation & Vault.** A Master Citation is a signed document declaring an identity's constitutional alignment, vault location, and lineage. The Vault is structured storage for identity artifacts, memory, and state snapshots.
-
-**Layer 3 -- Identity & Continuity.** An append-only Timeline provides an event log proving unbroken lineage. StateSnapshots capture point-in-time state with cryptographic checksums for comparison and verification.
-
-**Layer 4 -- Applications & Agents.** Systems integrate by loading configuration, tracking events, capturing snapshots, and verifying integrity at each step.
-
-### Data Flow
-
+```text
+First process saved a plan for 60 and a correction to 40.
+Fresh process recovered both records.
+Current headcount from the correction: 40
 ```
-Master Citation ---> Identity Binding
-       |
-    Vault ID ---> Storage Location
-       |
-   Timeline ---> Event Stream ---> Continuity Proof
-       |
-State Snapshot ---> Point-in-Time State ---> Checksum Verification
-```
+
+The [timeline](src/mirrordna/timeline.py) saves events in order. The [example](examples/replay_correction.py) decides to use the organiser's latest correction. A real application must decide who may correct a record and how to handle conflicting instructions.
+
+## What the protocol covers
+
+MirrorDNA includes Python and TypeScript code for identity, event history and state snapshots. The application controls storage and decides which records to trust.
+
+| Component | Job |
+| --- | --- |
+| [Timeline](src/mirrordna/timeline.py) | Record events and load them from a JSON file. |
+| [State snapshots](src/mirrordna/state_snapshot.py) | Capture and compare state at two points in time. |
+| [Configuration](src/mirrordna/config_loader.py) | Load a master citation or vault configuration. |
+| [Checksums](src/mirrordna/checksum.py) | Compare data against a trusted reference. |
 
 ## Protocol Schemas
 
@@ -65,37 +52,11 @@ All schemas are self-contained and can be validated with any JSON Schema impleme
 
 ### Python
 
-```bash
-pip install mirrordna
-```
-
-```python
-from mirrordna import ConfigLoader, Timeline, capture_snapshot, verify_checksum
-
-# Load identity
-loader = ConfigLoader()
-citation = loader.load_master_citation("citation.yaml")
-
-# Track events
-timeline = Timeline(citation.id)
-timeline.append_event("session_start", citation.id)
-timeline.append_event("memory_created", citation.id,
-                      payload={"content": "learned Python"})
-
-# Capture and persist state
-snapshot = capture_snapshot(
-    snapshot_id="snap_001",
-    identity_state={"citation_id": citation.id},
-    continuity_state={"session_duration": 3600}
-)
-timeline.save_to_file(f"{citation.id}_timeline.json")
-```
-
-The Python SDK requires Python 3.8+ with `jsonschema` and `cryptography` as dependencies.
+The [Python package](setup.py) imports PyYAML to load configuration. Its public API exposes [Timeline, ConfigLoader and the snapshot helpers](src/mirrordna/__init__.py). See the [examples](examples/) for individual tasks.
 
 ### TypeScript
 
-A TypeScript SDK is available under `sdk/javascript/` as the `@mirrordna/sdk` package, providing equivalent identity, memory, continuity, and cryptographic verification modules.
+A TypeScript SDK is available under [sdk/javascript](sdk/javascript/) as the `@mirrordna/sdk` package, providing equivalent identity, memory, continuity, and cryptographic verification modules.
 
 ## Testing
 

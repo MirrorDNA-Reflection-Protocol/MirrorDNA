@@ -1,0 +1,43 @@
+name: Timeline replay
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'setup.py'
+      - 'src/mirrordna/**'
+      - 'examples/replay_correction.py'
+      - 'tests/test_timeline.py'
+      - '.github/workflows/timeline-replay.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'setup.py'
+      - 'src/mirrordna/**'
+      - 'examples/replay_correction.py'
+      - 'tests/test_timeline.py'
+      - '.github/workflows/timeline-replay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install from the checkout
+        run: python -m pip install -e .
+      - name: Replay in a fresh process before installing test dependencies
+        run: python examples/replay_correction.py
+      - name: Run timeline tests
+        run: |
+          python -m pip install pytest pytest-cov
+          python -m pytest tests/test_timeline.py -q -o addopts=
