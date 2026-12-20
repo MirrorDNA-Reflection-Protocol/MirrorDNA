@@ -26,6 +26,7 @@ setup(
     python_requires=">=3.8",
     install_requires=[
         "jsonschema>=4.0.0",
+        "PyYAML>=6.0",
         "cryptography>=40.0.0",
     ],
     extras_require={
